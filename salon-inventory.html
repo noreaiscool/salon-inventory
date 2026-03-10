@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Salon Supply Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream: #FAF7F2;
+    --warm-white: #FFFDF9;
+    --brown: #3B2314;
+    --gold: #C9922A;
+    --gold-light: #E8B84B;
+    --blush: #F0D9CC;
+    --blush-dark: #D9B8A8;
+    --text: #2A1A0E;
+    --muted: #8C7B72;
+    --green: #4A7C59;
+    --green-light: #EAF2EC;
+    --red: #A63D2F;
+    --red-light: #FAECEA;
+    --border: #E8DDD4;
+    --shadow: 0 4px 24px rgba(59,35,20,0.08);
+    --shadow-lg: 0 12px 48px rgba(59,35,20,0.14);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--brown);
+    padding: 22px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.18);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--gold);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .logo-text h1 {
+    font-family: 'Playfair Display', serif;
+    color: var(--cream);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .logo-text p {
+    color: var(--blush-dark);
+    font-size: 12px;
+    font-weight: 300;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #api-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--blush-dark);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #ccc;
+  }
+  .status-dot.connected { background: #6fcf97; }
+  .status-dot.error { background: #eb5757; }
+
+  /* ── Setup Banner ── */
+  #setup-banner {
+    background: linear-gradient(135deg, var(--gold) 0%, #a07020 100%);
+    color: white;
+    padding: 16px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  #setup-banner p { font-size: 13.5px; }
+  #setup-banner strong { font-weight: 600; }
+  #setup-banner a { color: white; text-decoration: underline; cursor: pointer; }
+  .btn-setup-open {
+    background: white;
+    color: var(--gold);
+    border: none;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  /* ── Main Layout ── */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 24px;
+  }
+
+  /* ── Stats Row ── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+  .stat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .stat-icon.brown { background: #F3EDE8; }
+  .stat-icon.gold  { background: #FDF3E0; }
+  .stat-icon.green { background: var(--green-light); }
+  .stat-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .stat-value { font-size: 28px; font-weight: 700; font-family: 'Playfair Display', serif; color: var(--brown); }
+
+  /* ── Section Header ── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--brown);
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.18s;
+  }
+  .btn-primary {
+    background: var(--brown);
+    color: white;
+  }
+  .btn-primary:hover { background: #52301D; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(59,35,20,0.2); }
+  .btn-gold {
+    background: var(--gold);
+    color: white;
+  }
+  .btn-gold:hover { background: #b07d20; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--blush); color: var(--brown); }
+  .btn-danger {
+    background: var(--red-light);
+    color: var(--red);
+    border: 1px solid #e8c4be;
+  }
+  .btn-danger:hover { background: #f5d0ca; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 7px; }
+  .btn-icon { padding: 8px; border-radius: 8px; }
+
+  /* ── Search ── */
+  .search-bar {
+    position: relative;
+    margin-bottom: 18px;
+  }
+  .search-bar input {
+    width: 100%;
+    padding: 12px 16px 12px 42px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--warm-white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border 0.2s;
+  }
+  .search-bar input:focus { border-color: var(--gold); }
+  .search-bar .search-icon {
+    position: absolute;
+    left: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  /* ── Product Table ── */
+  .table-wrap {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    margin-bottom: 32px;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--brown); }
+  thead th {
+    padding: 14px 20px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--blush-dark);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #FDF9F5; }
+  tbody td {
+    padding: 14px 20px;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+  .product-name { font-weight: 500; color: var(--brown); }
+  .qty-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .qty-badge.ok { background: var(--green-light); color: var(--green); }
+  .qty-badge.low { background: #FFF3CD; color: #856404; }
+  .qty-badge.out { background: var(--red-light); color: var(--red); }
+  .actions-cell { display: flex; gap: 6px; align-items: center; }
+  .empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  /* ── Transaction Log ── */
+  .log-wrap {
+    background: var(--warm-white);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .log-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    transition: background 0.15s;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-item:hover { background: #FDF9F5; }
+  .log-type {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .log-type.add { background: var(--green-light); }
+  .log-type.remove { background: var(--red-light); }
+  .log-type.edit { background: #FDF3E0; }
+  .log-type.new { background: var(--blush); }
+  .log-type.delete { background: #F3E8E8; }
+  .log-info { flex: 1; }
+  .log-info strong { color: var(--brown); }
+  .log-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .log-qty { font-weight: 700; }
+  .log-qty.add { color: var(--green); }
+  .log-qty.remove { color: var(--red); }
+  .log-date { font-size: 12px; color: var(--muted); text-align: right; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(30,10,0,0.45);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--warm-white);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 460px;
+    margin: 20px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(30px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+  .modal-header {
+    background: var(--brown);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-header h2 {
+    font-family: 'Playfair Display', serif;
+    color: var(--cream);
+    font-size: 18px;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.12);
+    border: none;
+    color: white;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.22); }
+  .modal-body { padding: 24px; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 7px;
+  }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--cream);
+    outline: none;
+    transition: border 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--gold); }
+  .qty-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qty-controls button {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--cream);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .qty-controls button:hover { background: var(--blush); }
+  .qty-controls input { text-align: center; width: 80px; flex-shrink: 0; }
+  .type-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .type-btn {
+    padding: 10px;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--cream);
+    cursor: pointer;
+    text-align: center;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+  }
+  .type-btn.add.active { border-color: var(--green); background: var(--green-light); color: var(--green); }
+  .type-btn.remove.active { border-color: var(--red); background: var(--red-light); color: var(--red); }
+  .modal-footer {
+    padding: 0 24px 24px;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  /* ── Setup Guide Modal ── */
+  .setup-steps { counter-reset: step; }
+  .setup-step {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    background: var(--gold);
+    color: white;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; color: var(--brown); }
+  .step-content p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .code-block {
+    background: #1E1410;
+    color: #E8D5B0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 11.5px;
+    margin-top: 8px;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.6;
+  }
+  .url-input-wrap { display: flex; gap: 8px; margin-top: 8px; }
+  .url-input-wrap input {
+    flex: 1;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    outline: none;
+    background: var(--cream);
+  }
+  .url-input-wrap input:focus { border-color: var(--gold); }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    background: var(--brown);
+    color: white;
+    padding: 13px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    z-index: 999;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: var(--green); }
+  #toast.error { background: var(--red); }
+
+  /* ── Loading ── */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Responsive ── */
+  @media (max-width: 700px) {
+    header { padding: 16px 18px; }
+    main { padding: 20px 14px; }
+    .stats-row { grid-template-columns: 1fr; gap: 10px; }
+    thead th:nth-child(3), tbody td:nth-child(3) { display: none; }
+    #setup-banner { flex-direction: column; padding: 14px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">✂️</div>
+    <div class="logo-text">
+      <h1>SalonStock</h1>
+      <p>Supply Inventory</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="api-status">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-text">Not connected</span>
+    </div>
+  </div>
+</header>
+
+<!-- Setup Banner -->
+<div id="setup-banner">
+  <p>🔗 <strong>Connect to Google Sheets</strong> to save your data permanently. All changes sync in real time.</p>
+  <button class="btn-setup-open" onclick="openSetup()">⚙️ Setup Guide</button>
+</div>
+
+<main>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-icon brown">📦</div>
+      <div>
+        <div class="stat-label">Total Products</div>
+        <div class="stat-value" id="stat-products">0</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">⚠️</div>
+      <div>
+        <div class="stat-label">Low Stock (&lt;5)</div>
+        <div class="stat-value" id="stat-low">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products Section -->
+  <div class="section-header">
+    <h2 class="section-title">Products</h2>
+    <button class="btn btn-primary" onclick="openAddProduct()">＋ Add Product</button>
+  </div>
+
+  <div class="search-bar">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="search-input" placeholder="Search products…" oninput="renderProducts()"/>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Product Name</th>
+          <th>Available Stock</th>
+          <th>Last Updated</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="products-tbody">
+        <tr><td colspan="4"><div class="empty-state"><div class="icon">🧴</div><p>No products yet. Add your first salon supply!</p></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Transaction Log -->
+  <div class="section-header">
+    <h2 class="section-title">Stock History</h2>
+    <button class="btn btn-ghost btn-sm" onclick="clearLog()" id="clear-log-btn" style="display:none">Clear Log</button>
+  </div>
+  <div class="log-wrap" id="log-container">
+    <div class="empty-state" style="padding:40px 20px">
+      <div class="icon">📋</div>
+      <p>Stock movements will appear here</p>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══════════════ MODALS ══════════════ -->
+
+<!-- Add/Edit Product Modal -->
+<div class="modal-overlay" id="product-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="product-modal-title">Add Product</h2>
+      <button class="modal-close" onclick="closeModal('product-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-index" value="-1"/>
+      <div class="form-group">
+        <label>Product Name</label>
+        <input type="text" id="product-name-input" placeholder="e.g. Shampoo 500ml, Hair Dye #4…"/>
+      </div>
+      <div class="form-group">
+        <label>Initial Quantity</label>
+        <div class="qty-controls">
+          <button type="button" onclick="adjustQty('initial-qty',-1)">−</button>
+          <input type="number" id="initial-qty" value="0" min="0"/>
+          <button type="button" onclick="adjustQty('initial-qty',1)">＋</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <input type="text" id="product-notes" placeholder="e.g. Brand, size, supplier…"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('product-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Movement Modal -->
+<div class="modal-overlay" id="stock-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="stock-modal-title">Update Stock</h2>
+      <button class="modal-close" onclick="closeModal('stock-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="stock-product-index"/>
+      <div class="type-toggle">
+        <button class="type-btn add active" id="type-add" onclick="setStockType('add')">➕ Add Stock</button>
+        <button class="type-btn remove" id="type-remove" onclick="setStockType('remove')">➖ Take from Stock</button>
+      </div>
+      <div class="form-group">
+        <label>Quantity</label>
+        <div class="qty-controls">
+          <button type="button" onclick="adjustQty('stock-qty',  -1)">−</button>
+          <input type="number" id="stock-qty" value="1" min="1"/>
+          <button type="button" onclick="adjustQty('stock-qty', 1)">＋</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Reason / Note (optional)</label>
+        <input type="text" id="stock-reason" placeholder="e.g. Weekly restock, used for customer…"/>
+      </div>
+      <div id="stock-warning" style="display:none; background:var(--red-light); color:var(--red); padding:10px 14px; border-radius:9px; font-size:13px; margin-top:4px;"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('stock-modal')">Cancel</button>
+      <button class="btn btn-primary" id="stock-confirm-btn" onclick="confirmStock()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <div class="modal-header" style="background:var(--red)">
+      <h2>Delete Product</h2>
+      <button class="modal-close" onclick="closeModal('delete-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:15px; line-height:1.6;">Are you sure you want to delete <strong id="delete-product-name"></strong>? This cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('delete-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Setup Guide Modal -->
+<div class="modal-overlay" id="setup-modal">
+  <div class="modal" style="max-width:580px; max-height:90vh; overflow-y:auto;">
+    <div class="modal-header">
+      <h2>🔗 Connect to Google Sheets</h2>
+      <button class="modal-close" onclick="closeModal('setup-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:20px; line-height:1.6;">Follow these steps to connect your inventory to Google Sheets. Your data will be saved permanently and synced every time.</p>
+
+      <div class="setup-steps">
+        <div class="setup-step">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>Create a new Google Sheet</h4>
+            <p>Go to <a href="https://sheets.google.com" target="_blank" style="color:var(--gold)">sheets.google.com</a> and create a new spreadsheet. Name it <strong>"Salon Inventory"</strong>. Add two sheets named <strong>Products</strong> and <strong>Log</strong>.</p>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Set up the headers</h4>
+            <p>In the <strong>Products</strong> sheet, add these headers in Row 1:</p>
+            <div class="code-block">A1: Name   B1: Quantity   C1: Notes   D1: LastUpdated</div>
+            <p style="margin-top:8px;">In the <strong>Log</strong> sheet, add these headers in Row 1:</p>
+            <div class="code-block">A1: Date   B1: Product   C1: Type   D1: Quantity   E1: Reason   F1: StockAfter</div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Open Apps Script</h4>
+            <p>In your Google Sheet, click <strong>Extensions → Apps Script</strong>. Delete any existing code and paste this:</p>
+            <div class="code-block" id="apps-script-code">const SHEET_ID = SpreadsheetApp.getActiveSpreadsheet().getId();
+
+function doGet(e) {
+  const action = e.parameter.action;
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  if (action === 'getProducts') {
+    const data = ss.getSheetByName('Products').getDataRange().getValues();
+    return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+  }
+  if (action === 'getLog') {
+    const data = ss.getSheetByName('Log').getDataRange().getValues();
+    return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+  }
+  return ContentService.createTextOutput('{}').setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const body = JSON.parse(e.postData.contents);
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const prod = ss.getSheetByName('Products');
+  const log  = ss.getSheetByName('Log');
+
+  if (body.action === 'addProduct') {
+    prod.appendRow([body.name, body.qty, body.notes, new Date().toLocaleString()]);
+    if (body.qty > 0) log.appendRow([new Date().toLocaleString(), body.name, 'ADD', body.qty, 'Initial stock', body.qty]);
+  }
+  if (body.action === 'editProduct') {
+    const row = body.row + 2;
+    prod.getRange(row, 1).setValue(body.name);
+    prod.getRange(row, 3).setValue(body.notes);
+    prod.getRange(row, 4).setValue(new Date().toLocaleString());
+  }
+  if (body.action === 'deleteProduct') {
+    prod.deleteRow(body.row + 2);
+  }
+  if (body.action === 'updateStock') {
+    const row = body.row + 2;
+    const newQty = body.newQty;
+    prod.getRange(row, 2).setValue(newQty);
+    prod.getRange(row, 4).setValue(new Date().toLocaleString());
+    log.appendRow([new Date().toLocaleString(), body.name, body.type.toUpperCase(), body.qty, body.reason, newQty]);
+  }
+  return ContentService.createTextOutput(JSON.stringify({success:true})).setMimeType(ContentService.MimeType.JSON);
+}</div>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Deploy as Web App</h4>
+            <p>Click <strong>Deploy → New Deployment</strong>. Select type: <strong>Web App</strong>. Set "Execute as" to <strong>Me</strong>, and "Who has access" to <strong>Anyone</strong>. Click Deploy and authorize. Copy the Web App URL.</p>
+          </div>
+        </div>
+        <div class="setup-step">
+          <div class="step-num">5</div>
+          <div class="step-content">
+            <h4>Paste your Web App URL below</h4>
+            <div class="url-input-wrap">
+              <input type="text" id="apps-script-url" placeholder="https://script.google.com/macros/s/…/exec"/>
+              <button class="btn btn-gold btn-sm" onclick="saveUrl()">Connect</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('setup-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let products = []; // [{name, qty, notes, lastUpdated}]
+let logs = [];     // [{date, product, type, qty, reason, stockAfter}]
+let scriptUrl = localStorage.getItem('salonScriptUrl') || '';
+let deleteIndex = -1;
+let stockType = 'add';
+let syncing = false;
+
+// ══════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════
+window.onload = () => {
+  if (scriptUrl) {
+    document.getElementById('apps-script-url').value = scriptUrl;
+    document.getElementById('setup-banner').style.display = 'none';
+    setStatus('connecting');
+    syncFromSheets();
+  }
+};
+
+// ══════════════════════════════════════════
+//  GOOGLE SHEETS API
+// ══════════════════════════════════════════
+function setStatus(state) {
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  if (state === 'connected') { dot.className = 'status-dot connected'; txt.textContent = 'Synced'; }
+  else if (state === 'error') { dot.className = 'status-dot error'; txt.textContent = 'Not connected'; }
+  else { dot.className = 'status-dot'; txt.textContent = 'Connecting…'; }
+}
+
+async function syncFromSheets() {
+  if (!scriptUrl) return;
+  try {
+    const [pRes, lRes] = await Promise.all([
+      fetch(scriptUrl + '?action=getProducts'),
+      fetch(scriptUrl + '?action=getLog')
+    ]);
+    const pData = await pRes.json();
+    const lData = await lRes.json();
+
+    if (pData.length > 1) {
+      products = pData.slice(1).map(r => ({
+        name: r[0] || '', qty: Number(r[1]) || 0, notes: r[2] || '', lastUpdated: r[3] || ''
+      }));
+    } else { products = []; }
+
+    if (lData.length > 1) {
+      logs = lData.slice(1).map(r => ({
+        date: r[0], product: r[1], type: r[2], qty: r[3], reason: r[4], stockAfter: r[5]
+      })).reverse();
+    } else { logs = []; }
+
+    renderProducts();
+    renderLog();
+    updateStats();
+    setStatus('connected');
+  } catch(e) {
+    setStatus('error');
+    showToast('Could not reach Google Sheets. Check your URL.', 'error');
+  }
+}
+
+async function sheetPost(body) {
+  if (!scriptUrl) return null;
+  const res = await fetch(scriptUrl, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// ══════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════
+function renderProducts() {
+  const tbody = document.getElementById('products-tbody');
+  const q = document.getElementById('search-input').value.toLowerCase();
+  const filtered = products.filter(p => p.name.toLowerCase().includes(q));
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="icon">🧴</div><p>${q ? 'No products match your search.' : 'No products yet. Add your first salon supply!'}</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map((p, i) => {
+    const realIdx = products.indexOf(p);
+    let badge = '';
+    if (p.qty === 0) badge = `<span class="qty-badge out">⛔ Out of stock</span>`;
+    else if (p.qty < 5) badge = `<span class="qty-badge low">⚠️ ${p.qty}</span>`;
+    else badge = `<span class="qty-badge ok">✅ ${p.qty}</span>`;
+
+    return `
+    <tr>
+      <td><div class="product-name">${esc(p.name)}</div>${p.notes ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(p.notes)}</div>` : ''}</td>
+      <td>${badge}</td>
+      <td style="font-size:12px;color:var(--muted)">${p.lastUpdated || '—'}</td>
+      <td>
+        <div class="actions-cell">
+          <button class="btn btn-ghost btn-sm btn-icon" title="Update stock" onclick="openStock(${realIdx})">📦</button>
+          <button class="btn btn-ghost btn-sm btn-icon" title="Edit product" onclick="openEditProduct(${realIdx})">✏️</button>
+          <button class="btn btn-danger btn-sm btn-icon" title="Delete" onclick="openDelete(${realIdx})">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderLog() {
+  const container = document.getElementById('log-container');
+  if (!logs.length) {
+    container.innerHTML = `<div class="empty-state" style="padding:40px 20px"><div class="icon">📋</div><p>Stock movements will appear here</p></div>`;
+    document.getElementById('clear-log-btn').style.display = 'none';
+    return;
+  }
+  document.getElementById('clear-log-btn').style.display = '';
+  container.innerHTML = logs.slice(0, 60).map(l => {
+    const isAdd = l.type === 'ADD';
+    return `
+    <div class="log-item">
+      <div class="log-type ${isAdd ? 'add' : 'remove'}">${isAdd ? '➕' : '➖'}</div>
+      <div class="log-info">
+        <div><strong>${esc(l.product)}</strong> — ${l.reason || (isAdd ? 'Stock added' : 'Stock taken')}</div>
+        <div class="log-meta">Stock after: <strong>${l.stockAfter}</strong> units</div>
+      </div>
+      <div>
+        <div class="log-qty ${isAdd ? 'add' : 'remove'}">${isAdd ? '+' : '-'}${l.qty}</div>
+        <div class="log-date">${l.date}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateStats() {
+  document.getElementById('stat-products').textContent = products.length;
+  document.getElementById('stat-low').textContent = products.filter(p => p.qty < 5).length;
+}
+
+// ══════════════════════════════════════════
+//  PRODUCT CRUD
+// ══════════════════════════════════════════
+function openAddProduct() {
+  document.getElementById('edit-index').value = -1;
+  document.getElementById('product-modal-title').textContent = 'Add Product';
+  document.getElementById('product-name-input').value = '';
+  document.getElementById('initial-qty').value = 0;
+  document.getElementById('product-notes').value = '';
+  openModal('product-modal');
+}
+
+function openEditProduct(idx) {
+  const p = products[idx];
+  document.getElementById('edit-index').value = idx;
+  document.getElementById('product-modal-title').textContent = 'Edit Product';
+  document.getElementById('product-name-input').value = p.name;
+  document.getElementById('initial-qty').value = p.qty;
+  document.getElementById('product-notes').value = p.notes;
+  openModal('product-modal');
+}
+
+async function saveProduct() {
+  const name = document.getElementById('product-name-input').value.trim();
+  const qty = parseInt(document.getElementById('initial-qty').value) || 0;
+  const notes = document.getElementById('product-notes').value.trim();
+  const idx = parseInt(document.getElementById('edit-index').value);
+
+  if (!name) { showToast('Please enter a product name.', 'error'); return; }
+
+  const now = new Date().toLocaleString();
+  if (idx === -1) {
+    products.push({ name, qty, notes, lastUpdated: now });
+    if (qty > 0) logs.unshift({ date: now, product: name, type: 'ADD', qty, reason: 'Initial stock', stockAfter: qty });
+    if (scriptUrl) await sheetPost({ action: 'addProduct', name, qty, notes });
+    showToast('✅ Product added!', 'success');
+  } else {
+    products[idx] = { ...products[idx], name, notes, lastUpdated: now };
+    if (scriptUrl) await sheetPost({ action: 'editProduct', row: idx, name, notes });
+    showToast('✏️ Product updated!', 'success');
+  }
+
+  closeModal('product-modal');
+  renderProducts();
+  renderLog();
+  updateStats();
+}
+
+// ══════════════════════════════════════════
+//  STOCK MOVEMENT
+// ══════════════════════════════════════════
+function openStock(idx) {
+  document.getElementById('stock-product-index').value = idx;
+  document.getElementById('stock-modal-title').textContent = `Stock: ${products[idx].name}`;
+  document.getElementById('stock-qty').value = 1;
+  document.getElementById('stock-reason').value = '';
+  document.getElementById('stock-warning').style.display = 'none';
+  setStockType('add');
+  openModal('stock-modal');
+}
+
+function setStockType(type) {
+  stockType = type;
+  document.getElementById('type-add').className = 'type-btn add' + (type === 'add' ? ' active' : '');
+  document.getElementById('type-remove').className = 'type-btn remove' + (type === 'remove' ? ' active' : '');
+}
+
+async function confirmStock() {
+  const idx = parseInt(document.getElementById('stock-product-index').value);
+  const qty = parseInt(document.getElementById('stock-qty').value) || 0;
+  const reason = document.getElementById('stock-reason').value.trim();
+  const warn = document.getElementById('stock-warning');
+
+  if (qty <= 0) { showToast('Please enter a valid quantity.', 'error'); return; }
+
+  const p = products[idx];
+  let newQty;
+
+  if (stockType === 'add') {
+    newQty = p.qty + qty;
+  } else {
+    if (qty > p.qty) {
+      warn.style.display = 'block';
+      warn.textContent = `⚠️ Cannot take ${qty} units — only ${p.qty} available.`;
+      return;
+    }
+    newQty = p.qty - qty;
+  }
+
+  warn.style.display = 'none';
+  const now = new Date().toLocaleString();
+  products[idx].qty = newQty;
+  products[idx].lastUpdated = now;
+  logs.unshift({ date: now, product: p.name, type: stockType === 'add' ? 'ADD' : 'REMOVE', qty, reason, stockAfter: newQty });
+
+  if (scriptUrl) await sheetPost({ action: 'updateStock', row: idx, name: p.name, type: stockType, qty, reason, newQty });
+
+  closeModal('stock-modal');
+  renderProducts();
+  renderLog();
+  updateStats();
+  showToast(stockType === 'add' ? `➕ Added ${qty} to ${p.name}` : `➖ Took ${qty} from ${p.name}`, 'success');
+}
+
+// ══════════════════════════════════════════
+//  DELETE
+// ══════════════════════════════════════════
+function openDelete(idx) {
+  deleteIndex = idx;
+  document.getElementById('delete-product-name').textContent = products[idx].name;
+  openModal('delete-modal');
+}
+
+async function confirmDelete() {
+  if (deleteIndex === -1) return;
+  const name = products[deleteIndex].name;
+  if (scriptUrl) await sheetPost({ action: 'deleteProduct', row: deleteIndex });
+  products.splice(deleteIndex, 1);
+  deleteIndex = -1;
+  closeModal('delete-modal');
+  renderProducts();
+  updateStats();
+  showToast(`🗑️ ${name} deleted.`);
+}
+
+// ══════════════════════════════════════════
+//  SETUP
+// ══════════════════════════════════════════
+function openSetup() { openModal('setup-modal'); }
+
+function saveUrl() {
+  const url = document.getElementById('apps-script-url').value.trim();
+  if (!url.startsWith('https://script.google.com')) {
+    showToast('Please paste a valid Apps Script URL.', 'error'); return;
+  }
+  scriptUrl = url;
+  localStorage.setItem('salonScriptUrl', url);
+  closeModal('setup-modal');
+  document.getElementById('setup-banner').style.display = 'none';
+  setStatus('connecting');
+  syncFromSheets().then(() => showToast('🔗 Connected to Google Sheets!', 'success'));
+}
+
+// ══════════════════════════════════════════
+//  UTILITIES
+// ══════════════════════════════════════════
+function clearLog() { logs = []; renderLog(); showToast('Log cleared.'); }
+
+function adjustQty(id, delta) {
+  const el = document.getElementById(id);
+  el.value = Math.max(0, (parseInt(el.value) || 0) + delta);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimer;
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 2800);
+}
+
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
